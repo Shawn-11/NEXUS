@@ -1,8 +1,15 @@
 #include <Arduino.h>
 #include <U8g2lib.h>
 #include <SPI.h>
+#include <WiFi.h>
+#include <time.h>
+#include "secrets.h"
 
+// ========================================
+// NEXUS V0.4.0
 // Hardware configuration
+// ========================================
+
 #define OLED_CLK 18
 #define OLED_DATA 23
 #define OLED_RES 16
@@ -13,6 +20,8 @@
 #define BTN_SELECT 26
 #define BTN_DOWN 27
 
+#define FIRMWARE_VERSION "V0.4.0"
+
 U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display(
     U8G2_R0,
     OLED_CLK,
@@ -22,21 +31,55 @@ U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display(
     OLED_RES
 );
 
-// Centre text horizontally
+// ========================================
+// Display utilities
+// ========================================
+
 void drawCentered(const char* text, int y) {
     int x = (128 - display.getStrWidth(text)) / 2;
     display.drawStr(x, y, text);
 }
 
-// Startup animation
+void drawRight(const char* text, int y) {
+    display.drawStr(
+        126 - display.getStrWidth(text),
+        y,
+        text
+    );
+}
+
+void drawHeader(const char* title) {
+    display.setFont(u8g2_font_6x10_tr);
+    display.drawStr(2, 9, title);
+
+    display.setFont(u8g2_font_5x7_tr);
+
+    drawRight(
+        WiFi.status() == WL_CONNECTED ? "WiFi" : "OFF",
+        9
+    );
+
+    display.drawHLine(0, 12, 128);
+}
+
+void drawFooter(const char* text) {
+    display.drawHLine(0, 54, 128);
+    display.setFont(u8g2_font_5x7_tr);
+    drawCentered(text, 63);
+}
+
+// ========================================
+// Boot animation
+// ========================================
+
 void bootAnimation() {
     const char* logo = "NEXUS";
 
     display.setFont(u8g2_font_helvB18_tr);
 
-    int logoX = (128 - display.getStrWidth(logo)) / 2;
+    int logoX =
+        (128 - display.getStrWidth(logo)) / 2;
 
-    // Progressive logo reveal
     for (int i = 0; i <= 5; i++) {
         display.clearBuffer();
 
@@ -51,8 +94,10 @@ void bootAnimation() {
 
     delay(300);
 
-    // Loading sequence
-    for (int progress = 0; progress <= 100; progress += 2) {
+    for (int progress = 0;
+         progress <= 100;
+         progress += 2) {
+
         display.clearBuffer();
 
         display.setFont(u8g2_font_helvB18_tr);
@@ -70,10 +115,21 @@ void bootAnimation() {
             drawCentered("STARTING INTERFACE", 39);
 
         display.drawFrame(9, 46, 110, 7);
-        display.drawBox(11, 48, progress * 106 / 100, 3);
+
+        display.drawBox(
+            11, 48,
+            progress * 106 / 100,
+            3
+        );
 
         char percentage[8];
-        snprintf(percentage, sizeof(percentage), "%d%%", progress);
+
+        snprintf(
+            percentage,
+            sizeof(percentage),
+            "%d%%",
+            progress
+        );
 
         drawCentered(percentage, 63);
 
@@ -85,7 +141,7 @@ void bootAnimation() {
 }
 
 // ========================================
-// NEXUS V0.3 - Interface Engine
+// Button engine
 // ========================================
 
 enum ButtonEvent {
@@ -97,6 +153,7 @@ enum ButtonEvent {
 class Button {
 private:
     uint8_t pin;
+
     bool stableState = HIGH;
     bool lastReading = HIGH;
     bool longTriggered = false;
@@ -150,6 +207,64 @@ Button selectButton(BTN_SELECT);
 Button downButton(BTN_DOWN);
 
 // ========================================
+// Wi-Fi and time service
+// ========================================
+
+const long GMT_OFFSET = 8 * 3600;
+const int DAYLIGHT_OFFSET = 0;
+
+unsigned long lastWiFiRetry = 0;
+
+bool previousWiFiState = false;
+
+void startWiFi() {
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+    lastWiFiRetry = millis();
+
+    configTime(
+        GMT_OFFSET,
+        DAYLIGHT_OFFSET,
+        "pool.ntp.org",
+        "time.google.com"
+    );
+}
+
+void updateWiFi() {
+    bool connected =
+        WiFi.status() == WL_CONNECTED;
+
+    if (connected != previousWiFiState) {
+        previousWiFiState = connected;
+
+        if (connected) {
+            Serial.println("WiFi connected");
+        } else {
+            Serial.println("WiFi disconnected");
+        }
+    }
+
+    if (!connected &&
+        millis() - lastWiFiRetry >= 30000) {
+
+        lastWiFiRetry = millis();
+        WiFi.reconnect();
+    }
+}
+
+bool readLocalTime(struct tm &timeInfo) {
+    time_t now = time(nullptr);
+
+    if (now < 1700000000) {
+        return false;
+    }
+
+    return localtime_r(&now, &timeInfo) != nullptr;
+}
+
+// ========================================
 // Menu configuration
 // ========================================
 
@@ -173,6 +288,8 @@ int activeApp = -1;
 
 bool needsRedraw = true;
 
+unsigned long lastRefresh = 0;
+
 // ========================================
 // Menu renderer
 // ========================================
@@ -180,7 +297,6 @@ bool needsRedraw = true;
 void drawMenu() {
     display.clearBuffer();
 
-    // Header
     display.setFont(u8g2_font_6x10_tr);
     display.drawStr(2, 9, "NEXUS");
 
@@ -194,15 +310,10 @@ void drawMenu() {
         MENU_COUNT
     );
 
-    display.drawStr(
-        126 - display.getStrWidth(counter),
-        9,
-        counter
-    );
+    drawRight(counter, 9);
 
     display.drawHLine(0, 12, 128);
 
-    // Menu items
     for (int i = 0; i < VISIBLE_ITEMS; i++) {
 
         int index = scrollOffset + i;
@@ -218,15 +329,18 @@ void drawMenu() {
 
             display.setDrawColor(0);
             display.drawStr(3, y + 8, ">");
-            display.drawStr(14, y + 8, menuItems[index]);
+            display.drawStr(
+                14, y + 8, menuItems[index]
+            );
 
             display.setDrawColor(1);
         } else {
-            display.drawStr(14, y + 8, menuItems[index]);
+            display.drawStr(
+                14, y + 8, menuItems[index]
+            );
         }
     }
 
-    // Scrollbar
     int trackHeight = 40;
 
     int thumbHeight =
@@ -245,11 +359,9 @@ void drawMenu() {
         thumbHeight
     );
 
-    // Footer
     display.drawHLine(0, 55, 128);
 
     display.setFont(u8g2_font_5x7_tr);
-
     display.drawStr(2, 63, "UP");
     drawCentered("SELECT", 63);
     display.drawStr(106, 63, "DOWN");
@@ -258,16 +370,129 @@ void drawMenu() {
 }
 
 // ========================================
-// Application renderer
+// Application 1: Dashboard
 // ========================================
 
-void drawApplication() {
+void drawDashboard() {
+    display.clearBuffer();
+    drawHeader("DASHBOARD");
+
+    struct tm timeInfo;
+
+    char clockText[16] = "--:--";
+
+    if (readLocalTime(timeInfo)) {
+        strftime(
+            clockText,
+            sizeof(clockText),
+            "%H:%M",
+            &timeInfo
+        );
+    }
+
+    display.setFont(u8g2_font_helvB18_tr);
+    drawCentered(clockText, 34);
+
+    display.setFont(u8g2_font_5x7_tr);
+
+    unsigned long uptime = millis() / 1000;
+
+    char uptimeText[24];
+
+    snprintf(
+        uptimeText,
+        sizeof(uptimeText),
+        "UP: %02lu:%02lu:%02lu",
+        uptime / 3600,
+        (uptime / 60) % 60,
+        uptime % 60
+    );
+
+    display.drawStr(2, 43, uptimeText);
+
+    char memoryText[24];
+
+    snprintf(
+        memoryText,
+        sizeof(memoryText),
+        "FREE HEAP: %lu KB",
+        (unsigned long)(ESP.getFreeHeap() / 1024)
+    );
+
+    display.drawStr(2, 51, memoryText);
+
+    drawFooter("Hold SELECT to return");
+
+    display.sendBuffer();
+}
+
+// ========================================
+// Application 2: Clock
+// ========================================
+
+void drawClock() {
+    display.clearBuffer();
+    drawHeader("CLOCK");
+
+    struct tm timeInfo;
+
+    if (readLocalTime(timeInfo)) {
+
+        char clockText[16];
+        char dateText[24];
+        char dayText[16];
+
+        strftime(
+            clockText,
+            sizeof(clockText),
+            "%H:%M:%S",
+            &timeInfo
+        );
+
+        strftime(
+            dateText,
+            sizeof(dateText),
+            "%d %b %Y",
+            &timeInfo
+        );
+
+        strftime(
+            dayText,
+            sizeof(dayText),
+            "%A",
+            &timeInfo
+        );
+
+        display.setFont(u8g2_font_helvB18_tr);
+        drawCentered(clockText, 33);
+
+        display.setFont(u8g2_font_6x10_tr);
+        drawCentered(dateText, 44);
+
+        display.setFont(u8g2_font_5x7_tr);
+        drawCentered(dayText, 52);
+
+    } else {
+        display.setFont(u8g2_font_6x10_tr);
+        drawCentered("Synchronising...", 32);
+
+        display.setFont(u8g2_font_5x7_tr);
+        drawCentered("Waiting for network time", 44);
+    }
+
+    drawFooter("Hold SELECT to return");
+
+    display.sendBuffer();
+}
+
+// ========================================
+// Placeholder applications
+// ========================================
+
+void drawPlaceholder() {
     display.clearBuffer();
 
-    display.setFont(u8g2_font_6x10_tr);
-    drawCentered(menuItems[activeApp], 10);
-
-    display.drawHLine(0, 14, 128);
+    drawHeader(menuItems[activeApp]);
 
     display.setFont(u8g2_font_helvB10_tr);
     drawCentered("Coming Soon", 35);
@@ -275,10 +500,25 @@ void drawApplication() {
     display.setFont(u8g2_font_5x7_tr);
     drawCentered("Under Development", 46);
 
-    display.drawHLine(0, 54, 128);
-    drawCentered("Hold SELECT to return", 63);
+    drawFooter("Hold SELECT to return");
 
     display.sendBuffer();
+}
+
+void drawApplication() {
+    switch (activeApp) {
+        case 0:
+            drawDashboard();
+            break;
+
+        case 1:
+            drawClock();
+            break;
+
+        default:
+            drawPlaceholder();
+            break;
+    }
 }
 
 // ========================================
@@ -290,7 +530,9 @@ void updateScroll() {
         scrollOffset = selectedItem;
     }
 
-    if (selectedItem >= scrollOffset + VISIBLE_ITEMS) {
+    if (selectedItem >=
+        scrollOffset + VISIBLE_ITEMS) {
+
         scrollOffset =
             selectedItem - VISIBLE_ITEMS + 1;
     }
@@ -301,7 +543,6 @@ void handleNavigation() {
     ButtonEvent select = selectButton.update();
     ButtonEvent down = downButton.update();
 
-    // Main menu
     if (activeApp == -1) {
 
         if (up == SHORT_PRESS) {
@@ -325,10 +566,8 @@ void handleNavigation() {
             activeApp = selectedItem;
             needsRedraw = true;
         }
-    }
 
-    // Inside application
-    else {
+    } else {
         if (select == LONG_PRESS) {
             activeApp = -1;
             needsRedraw = true;
@@ -349,13 +588,26 @@ void setup() {
 
     display.begin();
 
+    startWiFi();
     bootAnimation();
 
     needsRedraw = true;
+
+    Serial.println("NEXUS V0.4.0 ONLINE");
 }
 
 void loop() {
+    updateWiFi();
     handleNavigation();
+
+    unsigned long now = millis();
+
+    if (activeApp == 0 || activeApp == 1) {
+        if (now - lastRefresh >= 1000) {
+            lastRefresh = now;
+            needsRedraw = true;
+        }
+    }
 
     if (needsRedraw) {
         needsRedraw = false;
