@@ -6,7 +6,7 @@
 #include "secrets.h"
 
 // ========================================
-// NEXUS V0.5.0
+// NEXUS V0.6.0
 // Hardware configuration
 // ========================================
 
@@ -20,7 +20,7 @@
 #define BTN_SELECT 26
 #define BTN_DOWN 27
 
-#define FIRMWARE_VERSION "V0.5.0"
+#define FIRMWARE_VERSION "V0.6.0"
 
 U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display(
     U8G2_R0,
@@ -42,9 +42,7 @@ void drawCentered(const char* text, int y) {
 
 void drawRight(const char* text, int y) {
     display.drawStr(
-        126 - display.getStrWidth(text),
-        y,
-        text
+        126 - display.getStrWidth(text), y, text
     );
 }
 
@@ -53,7 +51,6 @@ void drawHeader(const char* title) {
     display.drawStr(2, 9, title);
 
     display.setFont(u8g2_font_5x7_tr);
-
     drawRight(
         WiFi.status() == WL_CONNECTED ? "WiFi" : "OFF",
         9
@@ -144,22 +141,15 @@ void bootAnimation() {
 // Button engine
 // ========================================
 
-enum ButtonEvent {
-    NONE,
-    SHORT_PRESS,
-    LONG_PRESS
-};
-
 class Button {
 private:
     uint8_t pin;
 
     bool stableState = HIGH;
     bool lastReading = HIGH;
-    bool longTriggered = false;
+    bool releasedEvent = false;
 
     unsigned long lastChange = 0;
-    unsigned long pressedAt = 0;
 
 public:
     Button(uint8_t gpio) : pin(gpio) {}
@@ -168,9 +158,11 @@ public:
         pinMode(pin, INPUT_PULLUP);
     }
 
-    ButtonEvent update() {
-        unsigned long now = millis();
+    void update() {
         bool reading = digitalRead(pin);
+        unsigned long now = millis();
+
+        releasedEvent = false;
 
         if (reading != lastReading) {
             lastChange = now;
@@ -181,30 +173,27 @@ public:
             if (reading != stableState) {
                 stableState = reading;
 
-                if (stableState == LOW) {
-                    pressedAt = now;
-                    longTriggered = false;
-                } else if (!longTriggered) {
-                    return SHORT_PRESS;
+                if (stableState == HIGH) {
+                    releasedEvent = true;
                 }
             }
         }
+    }
 
-        if (stableState == LOW &&
-            !longTriggered &&
-            now - pressedAt >= 700) {
+    bool isPressed() {
+        return stableState == LOW;
+    }
 
-            longTriggered = true;
-            return LONG_PRESS;
-        }
-
-        return NONE;
+    bool wasReleased() {
+        return releasedEvent;
     }
 };
 
 Button upButton(BTN_UP);
 Button selectButton(BTN_SELECT);
 Button downButton(BTN_DOWN);
+
+bool comboLatched = false;
 
 // ========================================
 // Wi-Fi and time service
@@ -214,7 +203,6 @@ const long GMT_OFFSET = 8 * 3600;
 const int DAYLIGHT_OFFSET = 0;
 
 unsigned long lastWiFiRetry = 0;
-
 bool previousWiFiState = false;
 
 void startWiFi() {
@@ -239,11 +227,11 @@ void updateWiFi() {
     if (connected != previousWiFiState) {
         previousWiFiState = connected;
 
-        if (connected) {
-            Serial.println("WiFi connected");
-        } else {
-            Serial.println("WiFi disconnected");
-        }
+        Serial.println(
+            connected
+            ? "WiFi connected"
+            : "WiFi disconnected"
+        );
     }
 
     if (!connected &&
@@ -257,9 +245,8 @@ void updateWiFi() {
 bool readLocalTime(struct tm &timeInfo) {
     time_t now = time(nullptr);
 
-    if (now < 1700000000) {
+    if (now < 1700000000)
         return false;
-    }
 
     return localtime_r(&now, &timeInfo) != nullptr;
 }
@@ -315,14 +302,11 @@ unsigned long getStopwatchElapsed() {
 
 void toggleStopwatch() {
     if (stopwatchRunning) {
-
         stopwatchAccumulated =
             getStopwatchElapsed();
 
         stopwatchRunning = false;
-
     } else {
-
         stopwatchStart = millis();
         stopwatchRunning = true;
     }
@@ -349,7 +333,6 @@ void recordLap() {
         elapsed - lastLapTotal;
 
     lastLapTotal = elapsed;
-
     lapCount++;
 }
 
@@ -358,23 +341,106 @@ void formatStopwatch(
     char* buffer,
     size_t bufferSize
 ) {
-    unsigned long minutes =
-        elapsed / 60000;
-
-    unsigned long seconds =
-        (elapsed / 1000) % 60;
-
-    unsigned long centiseconds =
-        (elapsed / 10) % 100;
-
     snprintf(
         buffer,
         bufferSize,
         "%02lu:%02lu.%02lu",
-        minutes,
-        seconds,
-        centiseconds
+        elapsed / 60000,
+        (elapsed / 1000) % 60,
+        (elapsed / 10) % 100
     );
+}
+
+// ========================================
+// Focus timer engine
+// ========================================
+
+enum FocusState {
+    FOCUS_READY,
+    FOCUS_RUNNING,
+    FOCUS_PAUSED,
+    FOCUS_COMPLETE
+};
+
+FocusState focusState = FOCUS_READY;
+
+int focusMinutes = 25;
+
+unsigned long focusRemaining = 25UL * 60000;
+unsigned long focusStartedAt = 0;
+
+unsigned long getFocusRemaining() {
+    if (focusState != FOCUS_RUNNING)
+        return focusRemaining;
+
+    unsigned long elapsed =
+        millis() - focusStartedAt;
+
+    if (elapsed >= focusRemaining)
+        return 0;
+
+    return focusRemaining - elapsed;
+}
+
+void resetFocus() {
+    focusState = FOCUS_READY;
+    focusRemaining =
+        (unsigned long)focusMinutes * 60000;
+}
+
+void toggleFocus() {
+    switch (focusState) {
+
+        case FOCUS_READY:
+        case FOCUS_PAUSED:
+
+            focusStartedAt = millis();
+            focusState = FOCUS_RUNNING;
+            break;
+
+        case FOCUS_RUNNING:
+
+            focusRemaining = getFocusRemaining();
+
+            focusState = focusRemaining == 0
+                ? FOCUS_COMPLETE
+                : FOCUS_PAUSED;
+
+            break;
+
+        case FOCUS_COMPLETE:
+
+            resetFocus();
+            break;
+    }
+}
+
+void adjustFocus(int change) {
+    if (focusState != FOCUS_READY)
+        return;
+
+    focusMinutes = constrain(
+        focusMinutes + change,
+        1,
+        120
+    );
+
+    focusRemaining =
+        (unsigned long)focusMinutes * 60000;
+}
+
+void updateFocus() {
+    if (focusState == FOCUS_RUNNING &&
+        getFocusRemaining() == 0) {
+
+        focusRemaining = 0;
+        focusState = FOCUS_COMPLETE;
+
+        // Open completion screen automatically
+        activeApp = 3;
+        selectedItem = 3;
+        needsRedraw = true;
+    }
 }
 
 // ========================================
@@ -411,17 +477,21 @@ void drawMenu() {
         int y = 14 + i * 10;
 
         if (index == selectedItem) {
+
             display.setDrawColor(1);
             display.drawBox(0, y, 123, 10);
 
             display.setDrawColor(0);
             display.drawStr(3, y + 8, ">");
+
             display.drawStr(
                 14, y + 8, menuItems[index]
             );
 
             display.setDrawColor(1);
+
         } else {
+
             display.drawStr(
                 14, y + 8, menuItems[index]
             );
@@ -449,6 +519,7 @@ void drawMenu() {
     display.drawHLine(0, 55, 128);
 
     display.setFont(u8g2_font_5x7_tr);
+
     display.drawStr(2, 63, "UP");
     drawCentered("SELECT", 63);
     display.drawStr(106, 63, "DOWN");
@@ -508,7 +579,7 @@ void drawDashboard() {
 
     display.drawStr(2, 51, memoryText);
 
-    drawFooter("Hold SELECT to return");
+    drawFooter("Any 2 buttons: EXIT");
 
     display.sendBuffer();
 }
@@ -560,6 +631,7 @@ void drawClock() {
         drawCentered(dayText, 52);
 
     } else {
+
         display.setFont(u8g2_font_6x10_tr);
         drawCentered("Synchronising...", 32);
 
@@ -567,7 +639,7 @@ void drawClock() {
         drawCentered("Waiting for network time", 44);
     }
 
-    drawFooter("Hold SELECT to return");
+    drawFooter("Any 2 buttons: EXIT");
 
     display.sendBuffer();
 }
@@ -584,13 +656,12 @@ void drawStopwatch() {
 
     display.setFont(u8g2_font_5x7_tr);
 
-    if (stopwatchRunning) {
+    if (stopwatchRunning)
         drawRight("RUNNING", 9);
-    } else if (getStopwatchElapsed() > 0) {
+    else if (getStopwatchElapsed() > 0)
         drawRight("PAUSED", 9);
-    } else {
+    else
         drawRight("READY", 9);
-    }
 
     display.drawHLine(0, 12, 128);
 
@@ -604,9 +675,8 @@ void drawStopwatch() {
 
     display.setFont(u8g2_font_helvB18_tr);
 
-    if (display.getStrWidth(elapsedText) > 128) {
+    if (display.getStrWidth(elapsedText) > 128)
         display.setFont(u8g2_font_helvB14_tr);
-    }
 
     drawCentered(elapsedText, 36);
 
@@ -634,10 +704,13 @@ void drawStopwatch() {
     display.drawHLine(0, 54, 128);
 
     if (stopwatchRunning) {
+
         display.drawStr(2, 63, "LAP");
         drawCentered("PAUSE", 63);
         drawRight("---", 63);
+
     } else {
+
         display.drawStr(2, 63, "---");
 
         drawCentered(
@@ -648,6 +721,126 @@ void drawStopwatch() {
         );
 
         drawRight("RESET", 63);
+    }
+
+    display.sendBuffer();
+}
+
+// ========================================
+// Application 4: Focus timer
+// ========================================
+
+void drawFocusTimer() {
+    display.clearBuffer();
+
+    display.setFont(u8g2_font_6x10_tr);
+    display.drawStr(2, 9, "FOCUS");
+
+    display.setFont(u8g2_font_5x7_tr);
+
+    switch (focusState) {
+        case FOCUS_READY:
+            drawRight("READY", 9);
+            break;
+
+        case FOCUS_RUNNING:
+            drawRight("RUNNING", 9);
+            break;
+
+        case FOCUS_PAUSED:
+            drawRight("PAUSED", 9);
+            break;
+
+        case FOCUS_COMPLETE:
+            drawRight("DONE", 9);
+            break;
+    }
+
+    display.drawHLine(0, 12, 128);
+
+    // Completion notification
+    if (focusState == FOCUS_COMPLETE) {
+
+        if ((millis() / 500) % 2 == 0) {
+            display.drawBox(0, 16, 128, 34);
+            display.setDrawColor(0);
+        }
+
+        display.setFont(u8g2_font_helvB14_tr);
+        drawCentered("COMPLETE!", 37);
+
+        display.setDrawColor(1);
+
+        drawFooter("SELECT to dismiss");
+
+        display.sendBuffer();
+        return;
+    }
+
+    unsigned long remaining =
+        getFocusRemaining();
+
+    unsigned long seconds =
+        (remaining + 999) / 1000;
+
+    char timerText[16];
+
+    snprintf(
+        timerText,
+        sizeof(timerText),
+        "%02lu:%02lu",
+        seconds / 60,
+        seconds % 60
+    );
+
+    display.setFont(u8g2_font_helvB18_tr);
+    drawCentered(timerText, 36);
+
+    // Progress bar
+    unsigned long total =
+        (unsigned long)focusMinutes * 60000;
+
+    int progress =
+        (total - remaining) * 100 / total;
+
+    display.drawFrame(9, 43, 110, 8);
+
+    display.drawBox(
+        11,
+        45,
+        progress * 106 / 100,
+        4
+    );
+
+    display.drawHLine(0, 54, 128);
+
+    display.setFont(u8g2_font_5x7_tr);
+
+    switch (focusState) {
+
+        case FOCUS_READY:
+
+            display.drawStr(2, 63, "+1 MIN");
+            drawCentered("START", 63);
+            drawRight("-1 MIN", 63);
+            break;
+
+        case FOCUS_RUNNING:
+
+            display.drawStr(2, 63, "---");
+            drawCentered("PAUSE", 63);
+            drawRight("---", 63);
+            break;
+
+        case FOCUS_PAUSED:
+
+            display.drawStr(2, 63, "---");
+            drawCentered("RESUME", 63);
+            drawRight("RESET", 63);
+            break;
+
+        default:
+            break;
     }
 
     display.sendBuffer();
@@ -668,13 +861,14 @@ void drawPlaceholder() {
     display.setFont(u8g2_font_5x7_tr);
     drawCentered("Under Development", 46);
 
-    drawFooter("Hold SELECT to return");
+    drawFooter("Any 2 buttons: EXIT");
 
     display.sendBuffer();
 }
 
 void drawApplication() {
     switch (activeApp) {
+
         case 0:
             drawDashboard();
             break;
@@ -685,6 +879,10 @@ void drawApplication() {
 
         case 2:
             drawStopwatch();
+            break;
+
+        case 3:
+            drawFocusTimer();
             break;
 
         default:
@@ -711,14 +909,50 @@ void updateScroll() {
 }
 
 void handleNavigation() {
-    ButtonEvent up = upButton.update();
-    ButtonEvent select = selectButton.update();
-    ButtonEvent down = downButton.update();
+    upButton.update();
+    selectButton.update();
+    downButton.update();
+
+    int pressedCount =
+        upButton.isPressed()
+        + selectButton.isPressed()
+        + downButton.isPressed();
+
+    // Global two-button exit gesture
+    if (pressedCount >= 2) {
+
+        if (!comboLatched) {
+            comboLatched = true;
+
+            if (activeApp != -1) {
+                activeApp = -1;
+                updateScroll();
+                needsRedraw = true;
+            }
+        }
+
+        return;
+    }
+
+    // Suppress individual actions until
+    // every button has been released
+    if (comboLatched) {
+
+        if (pressedCount == 0) {
+            comboLatched = false;
+        }
+
+        return;
+    }
+
+    bool up = upButton.wasReleased();
+    bool select = selectButton.wasReleased();
+    bool down = downButton.wasReleased();
 
     // Main menu
     if (activeApp == -1) {
 
-        if (up == SHORT_PRESS) {
+        if (up) {
             selectedItem =
                 (selectedItem - 1 + MENU_COUNT)
                 % MENU_COUNT;
@@ -727,7 +961,7 @@ void handleNavigation() {
             needsRedraw = true;
         }
 
-        if (down == SHORT_PRESS) {
+        if (down) {
             selectedItem =
                 (selectedItem + 1) % MENU_COUNT;
 
@@ -735,7 +969,7 @@ void handleNavigation() {
             needsRedraw = true;
         }
 
-        if (select == SHORT_PRESS) {
+        if (select) {
             activeApp = selectedItem;
             needsRedraw = true;
         }
@@ -743,33 +977,49 @@ void handleNavigation() {
         return;
     }
 
-    // Global return command
-    if (select == LONG_PRESS) {
-        activeApp = -1;
-        needsRedraw = true;
-        return;
-    }
-
     // Stopwatch controls
     if (activeApp == 2) {
 
-        if (select == SHORT_PRESS) {
+        if (select) {
             toggleStopwatch();
             needsRedraw = true;
         }
 
-        if (up == SHORT_PRESS &&
-            stopwatchRunning) {
-
+        if (up && stopwatchRunning) {
             recordLap();
             needsRedraw = true;
         }
 
-        if (down == SHORT_PRESS &&
-            !stopwatchRunning) {
-
+        if (down && !stopwatchRunning) {
             resetStopwatch();
             needsRedraw = true;
+        }
+    }
+
+    // Focus timer controls
+    if (activeApp == 3) {
+
+        if (select) {
+            toggleFocus();
+            needsRedraw = true;
+        }
+
+        if (up && focusState == FOCUS_READY) {
+            adjustFocus(1);
+            needsRedraw = true;
+        }
+
+        if (down) {
+
+            if (focusState == FOCUS_READY) {
+                adjustFocus(-1);
+                needsRedraw = true;
+            }
+
+            else if (focusState == FOCUS_PAUSED) {
+                resetFocus();
+                needsRedraw = true;
+            }
         }
     }
 }
@@ -792,17 +1042,19 @@ void setup() {
 
     needsRedraw = true;
 
-    Serial.println("NEXUS V0.5.0 ONLINE");
+    Serial.println("NEXUS V0.6.0 ONLINE");
 }
 
 void loop() {
     updateWiFi();
+    updateFocus();
     handleNavigation();
 
     unsigned long now = millis();
 
     // Dashboard and clock refresh
     if (activeApp == 0 || activeApp == 1) {
+
         if (now - lastRefresh >= 1000) {
             lastRefresh = now;
             needsRedraw = true;
@@ -811,20 +1063,32 @@ void loop() {
 
     // Stopwatch refresh
     if (activeApp == 2 && stopwatchRunning) {
+
         if (now - lastRefresh >= 40) {
             lastRefresh = now;
             needsRedraw = true;
         }
     }
 
+    // Focus timer refresh
+    if (activeApp == 3 &&
+        (focusState == FOCUS_RUNNING ||
+         focusState == FOCUS_COMPLETE)) {
+
+        if (now - lastRefresh >= 100) {
+            lastRefresh = now;
+            needsRedraw = true;
+        }
+    }
+
     if (needsRedraw) {
+
         needsRedraw = false;
 
-        if (activeApp == -1) {
+        if (activeApp == -1)
             drawMenu();
-        } else {
+        else
             drawApplication();
-        }
     }
 
     delay(1);
