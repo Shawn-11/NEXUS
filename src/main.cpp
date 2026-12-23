@@ -6,7 +6,7 @@
 #include "secrets.h"
 
 // ========================================
-// NEXUS V0.4.0
+// NEXUS V0.5.0
 // Hardware configuration
 // ========================================
 
@@ -20,7 +20,7 @@
 #define BTN_SELECT 26
 #define BTN_DOWN 27
 
-#define FIRMWARE_VERSION "V0.4.0"
+#define FIRMWARE_VERSION "V0.5.0"
 
 U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display(
     U8G2_R0,
@@ -291,6 +291,93 @@ bool needsRedraw = true;
 unsigned long lastRefresh = 0;
 
 // ========================================
+// Stopwatch engine
+// ========================================
+
+bool stopwatchRunning = false;
+
+unsigned long stopwatchStart = 0;
+unsigned long stopwatchAccumulated = 0;
+
+unsigned long lastLapTotal = 0;
+unsigned long lastLapDuration = 0;
+
+unsigned int lapCount = 0;
+
+unsigned long getStopwatchElapsed() {
+    if (stopwatchRunning) {
+        return stopwatchAccumulated
+             + (millis() - stopwatchStart);
+    }
+
+    return stopwatchAccumulated;
+}
+
+void toggleStopwatch() {
+    if (stopwatchRunning) {
+
+        stopwatchAccumulated =
+            getStopwatchElapsed();
+
+        stopwatchRunning = false;
+
+    } else {
+
+        stopwatchStart = millis();
+        stopwatchRunning = true;
+    }
+}
+
+void resetStopwatch() {
+    stopwatchRunning = false;
+    stopwatchStart = 0;
+    stopwatchAccumulated = 0;
+
+    lastLapTotal = 0;
+    lastLapDuration = 0;
+    lapCount = 0;
+}
+
+void recordLap() {
+    if (!stopwatchRunning)
+        return;
+
+    unsigned long elapsed =
+        getStopwatchElapsed();
+
+    lastLapDuration =
+        elapsed - lastLapTotal;
+
+    lastLapTotal = elapsed;
+
+    lapCount++;
+}
+
+void formatStopwatch(
+    unsigned long elapsed,
+    char* buffer,
+    size_t bufferSize
+) {
+    unsigned long minutes =
+        elapsed / 60000;
+
+    unsigned long seconds =
+        (elapsed / 1000) % 60;
+
+    unsigned long centiseconds =
+        (elapsed / 10) % 100;
+
+    snprintf(
+        buffer,
+        bufferSize,
+        "%02lu:%02lu.%02lu",
+        minutes,
+        seconds,
+        centiseconds
+    );
+}
+
+// ========================================
 // Menu renderer
 // ========================================
 
@@ -486,6 +573,87 @@ void drawClock() {
 }
 
 // ========================================
+// Application 3: Stopwatch
+// ========================================
+
+void drawStopwatch() {
+    display.clearBuffer();
+
+    display.setFont(u8g2_font_6x10_tr);
+    display.drawStr(2, 9, "STOPWATCH");
+
+    display.setFont(u8g2_font_5x7_tr);
+
+    if (stopwatchRunning) {
+        drawRight("RUNNING", 9);
+    } else if (getStopwatchElapsed() > 0) {
+        drawRight("PAUSED", 9);
+    } else {
+        drawRight("READY", 9);
+    }
+
+    display.drawHLine(0, 12, 128);
+
+    char elapsedText[24];
+
+    formatStopwatch(
+        getStopwatchElapsed(),
+        elapsedText,
+        sizeof(elapsedText)
+    );
+
+    display.setFont(u8g2_font_helvB18_tr);
+
+    if (display.getStrWidth(elapsedText) > 128) {
+        display.setFont(u8g2_font_helvB14_tr);
+    }
+
+    drawCentered(elapsedText, 36);
+
+    display.setFont(u8g2_font_5x7_tr);
+
+    char lapText[16];
+    char lapTime[24];
+
+    snprintf(
+        lapText,
+        sizeof(lapText),
+        "LAP %02u",
+        lapCount
+    );
+
+    formatStopwatch(
+        lastLapDuration,
+        lapTime,
+        sizeof(lapTime)
+    );
+
+    display.drawStr(2, 49, lapText);
+    drawRight(lapTime, 49);
+
+    display.drawHLine(0, 54, 128);
+
+    if (stopwatchRunning) {
+        display.drawStr(2, 63, "LAP");
+        drawCentered("PAUSE", 63);
+        drawRight("---", 63);
+    } else {
+        display.drawStr(2, 63, "---");
+
+        drawCentered(
+            getStopwatchElapsed() > 0
+            ? "RESUME"
+            : "START",
+            63
+        );
+
+        drawRight("RESET", 63);
+    }
+
+    display.sendBuffer();
+}
+
+// ========================================
 // Placeholder applications
 // ========================================
 
@@ -513,6 +681,10 @@ void drawApplication() {
 
         case 1:
             drawClock();
+            break;
+
+        case 2:
+            drawStopwatch();
             break;
 
         default:
@@ -543,6 +715,7 @@ void handleNavigation() {
     ButtonEvent select = selectButton.update();
     ButtonEvent down = downButton.update();
 
+    // Main menu
     if (activeApp == -1) {
 
         if (up == SHORT_PRESS) {
@@ -567,9 +740,35 @@ void handleNavigation() {
             needsRedraw = true;
         }
 
-    } else {
-        if (select == LONG_PRESS) {
-            activeApp = -1;
+        return;
+    }
+
+    // Global return command
+    if (select == LONG_PRESS) {
+        activeApp = -1;
+        needsRedraw = true;
+        return;
+    }
+
+    // Stopwatch controls
+    if (activeApp == 2) {
+
+        if (select == SHORT_PRESS) {
+            toggleStopwatch();
+            needsRedraw = true;
+        }
+
+        if (up == SHORT_PRESS &&
+            stopwatchRunning) {
+
+            recordLap();
+            needsRedraw = true;
+        }
+
+        if (down == SHORT_PRESS &&
+            !stopwatchRunning) {
+
+            resetStopwatch();
             needsRedraw = true;
         }
     }
@@ -593,7 +792,7 @@ void setup() {
 
     needsRedraw = true;
 
-    Serial.println("NEXUS V0.4.0 ONLINE");
+    Serial.println("NEXUS V0.5.0 ONLINE");
 }
 
 void loop() {
@@ -602,8 +801,17 @@ void loop() {
 
     unsigned long now = millis();
 
+    // Dashboard and clock refresh
     if (activeApp == 0 || activeApp == 1) {
         if (now - lastRefresh >= 1000) {
+            lastRefresh = now;
+            needsRedraw = true;
+        }
+    }
+
+    // Stopwatch refresh
+    if (activeApp == 2 && stopwatchRunning) {
+        if (now - lastRefresh >= 40) {
             lastRefresh = now;
             needsRedraw = true;
         }
@@ -618,4 +826,6 @@ void loop() {
             drawApplication();
         }
     }
+
+    delay(1);
 }
