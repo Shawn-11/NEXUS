@@ -1,0 +1,13 @@
+{
+    "folders": [
+        {
+            "name": "NEXUS-T1",
+            "path": "Firmware/NEXUS-T1"
+        },
+        {
+            "name": "NEXUS-T2",
+            "path": "Firmware/NEXUS-T2"
+        }
+    ],
+    "settings": {}
+}

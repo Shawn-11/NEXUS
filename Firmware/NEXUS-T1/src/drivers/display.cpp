@@ -84,64 +84,81 @@ void drawProgressBar(
     }
 }
 
-void bootAnimation() {
-    const char* logo = "NEXUS";
 
-    display.setFont(u8g2_font_helvB18_tr);
+namespace {
+    unsigned long bootStarted = 0;
+    int lastBootFrame = -1;
+}
 
-    int logoX =
-        (Config::SCREEN_WIDTH - display.getStrWidth(logo)) / 2;
+void beginBootAnimation() {
+    bootStarted = millis();
+    lastBootFrame = -1;
+}
 
-    for (int i = 0; i <= 5; i++) {
-        display.clearBuffer();
+bool updateBootAnimation() {
+    const unsigned long elapsed = millis() - bootStarted;
+
+    constexpr unsigned long LOGO_END = 1020;
+    constexpr unsigned long PROGRESS_END = 2550;
+    constexpr unsigned long BOOT_END = 2750;
+
+    if (elapsed >= BOOT_END)
+        return true;
+
+    // Phase 1: Logo reveal
+    if (elapsed < LOGO_END) {
+        int letters = min(5UL, elapsed / 120);
+
+        if (letters == lastBootFrame)
+            return false;
+
+        lastBootFrame = letters;
 
         char visible[6] = {};
-        memcpy(visible, logo, i);
-
-        display.drawStr(logoX, 33, visible);
-        display.sendBuffer();
-
-        delay(120);
-    }
-
-    delay(300);
-
-    for (int progress = 0;
-         progress <= 100;
-         progress += 2) {
+        memcpy(visible, "NEXUS", letters);
 
         display.clearBuffer();
-
         display.setFont(u8g2_font_helvB18_tr);
-        drawCentered("NEXUS", 26);
 
-        display.setFont(u8g2_font_5x7_tr);
+        int x = (Config::SCREEN_WIDTH -
+                 display.getStrWidth("NEXUS")) / 2;
 
-        if (progress < 25)
-            drawCentered("INITIALISING CORE", 39);
-        else if (progress < 50)
-            drawCentered("CONFIGURING DISPLAY", 39);
-        else if (progress < 75)
-            drawCentered("CONFIGURING INPUT", 39);
-        else
-            drawCentered("STARTING INTERFACE", 39);
-
-        drawProgressBar(9, 46, 110, 7, progress);
-
-        char percentage[8];
-
-        snprintf(
-            percentage,
-            sizeof(percentage),
-            "%d%%",
-            progress
-        );
-
-        drawCentered(percentage, 63);
-
+        display.drawStr(x, 33, visible);
         display.sendBuffer();
-        delay(30);
+
+        return false;
     }
 
-    delay(200);
+    // Phase 2: Loading animation
+    int progress = min(
+        100UL,
+        ((elapsed - LOGO_END) / 30) * 2
+    );
+
+    int frame = 6 + progress;
+
+    if (frame == lastBootFrame)
+        return false;
+
+    lastBootFrame = frame;
+
+    display.clearBuffer();
+
+    display.setFont(u8g2_font_helvB18_tr);
+    drawCentered("NEXUS", 26);
+
+    display.setFont(u8g2_font_5x7_tr);
+    drawCentered("STARTING INTERFACE", 39);
+
+    drawProgressBar(9, 46, 110, 7, progress);
+
+    char percentage[8];
+    snprintf(percentage, sizeof(percentage),
+             "%d%%", progress);
+
+    drawCentered(percentage, 63);
+
+    display.sendBuffer();
+
+    return false;
 }

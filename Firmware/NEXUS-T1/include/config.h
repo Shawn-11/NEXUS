@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-#define NEXUS_VERSION "V0.9.0"
+#define NEXUS_VERSION "V1.0.0-dev"
 
 namespace Config {
 constexpr uint8_t OLED_CLK = 18;

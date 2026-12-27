@@ -1,0 +1,10 @@
+Item,Qty,Unit cost (MYR),Description,Purchase link,Status
+ESP32 NodeMCU-32S,1,TBD,T1 microcontroller,TBD,In use
+ESP32S development board (XXSR69 marking),1,TBD,T2 microcontroller,TBD,In use
+SSD1306 SPI OLED 128x64,1,TBD,T1 display,TBD,In use
+LCD1602 I2C module,1,TBD,T2 display with backpack,TBD,Prototype tested; safe interface pending
+Tactile pushbutton,6,TBD,Three controls per terminal,TBD,In use
+Breadboard,TBD,TBD,Prototyping and connections,TBD,Actual quantity to confirm
+Jumper wires,TBD,TBD,Signal and ground connections,TBD,Actual quantity to confirm
+USB cable,2,TBD,Programming and USB power; quantity to confirm,TBD,Quantity to confirm
+Bidirectional 3.3V-5V I2C level shifter,1,TBD,Required for intended T2 LCD interface,TBD,Not yet installed

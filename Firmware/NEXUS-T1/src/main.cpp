@@ -1,3 +1,4 @@
+
 #include "config.h"
 #include "drivers/buttons.h"
 #include "drivers/display.h"
@@ -6,22 +7,34 @@
 #include "services/telemetry.h"
 #include "ui/navigation.h"
 
+bool bootComplete = false;
+
 void setup() {
     Serial.begin(Config::SERIAL_BAUD);
+
     beginButtons();
     loadSettings();
     beginDisplay(getBrightness());
+
     startWiFi();
-    bootAnimation();
 
     if (!beginTelemetry())
-        Serial.println("NEXUS: telemetry task failed to start");
+        Serial.println("NEXUS: Telemetry task failed");
 
-    Serial.println("NEXUS " NEXUS_VERSION " ONLINE");
+    beginBootAnimation();
 }
 
 void loop() {
     updateWiFi();
-    updateInterface();
+
+    if (!bootComplete) {
+        bootComplete = updateBootAnimation();
+
+        if (bootComplete)
+            Serial.println("NEXUS " NEXUS_VERSION " ONLINE");
+    } else {
+        updateInterface();
+    }
+
     delay(1);
 }

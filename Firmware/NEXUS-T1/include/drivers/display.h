@@ -5,7 +5,8 @@
 extern U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display;
 
 void beginDisplay(int brightness);
-void bootAnimation();
+void beginBootAnimation();
+bool updateBootAnimation();
 void drawCentered(const char* text, int y);
 void drawRight(const char* text, int y);
 void drawHeader(const char* title, const char* status);

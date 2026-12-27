@@ -5,3 +5,11 @@
 secrets.h
 *.log
 .venv/
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Environment files
+.env.*
