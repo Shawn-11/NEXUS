@@ -9,14 +9,18 @@ const char* const menuItems[] = {
     "Stopwatch",
     "Focus Timer",
     "System Monitor",
-    "Settings"
+    "Settings",
+    "Receive",
+    "Send",
+    "Morse Translator"
 };
 constexpr int MENU_COUNT = sizeof(menuItems) / sizeof(menuItems[0]);
-static_assert(MENU_COUNT == static_cast<int>(AppId::Settings) + 1, "Menu/app mismatch");
+static_assert(MENU_COUNT == static_cast<int>(AppId::MorseTranslator) + 1, "Menu/app mismatch");
 
 MenuState mainMenu;
 AppId activeApp = AppId::Menu;
 bool needsRedraw = true;
+InputEvents commsInput;
 unsigned long lastRefresh = 0;
 
 void handleNavigation(const InputEvents& input) {
@@ -34,6 +38,7 @@ void handleNavigation(const InputEvents& input) {
             if (input.select) {
                 activeApp = static_cast<AppId>(mainMenu.selected);
                 if (activeApp == AppId::Settings) openSettings();
+                if (activeApp >= AppId::Receive) openComms(activeApp);
             }
             needsRedraw |= input.any();
             break;
@@ -49,6 +54,12 @@ void handleNavigation(const InputEvents& input) {
         case AppId::Settings:
             needsRedraw |= handleSettings(input);
             break;
+        case AppId::Receive:
+        case AppId::Send:
+        case AppId::MorseTranslator:
+            commsInput = input;
+            needsRedraw |= input.any();
+            break;
         default:
             break;
     }
@@ -63,6 +74,9 @@ unsigned long refreshInterval() {
         case AppId::Stopwatch: return stopwatchRefreshInterval();
         case AppId::Focus: return focusRefreshInterval();
         case AppId::Settings: return settingsRefreshInterval();
+        case AppId::Receive:
+        case AppId::Send:
+        case AppId::MorseTranslator: return 80;
         default: return 0;
     }
 }
@@ -78,6 +92,10 @@ void drawApplication() {
         case AppId::Focus: drawFocusTimer(); break;
         case AppId::Monitor: drawSystemMonitor(); break;
         case AppId::Settings: drawSettings(); break;
+        case AppId::Receive:
+        case AppId::Send:
+        case AppId::MorseTranslator:
+            appComms(commsInput); commsInput=InputEvents{}; break;
     }
 }
 }

@@ -1,11 +1,13 @@
 # Changelog
 
-## Unreleased — V1.0.x preparation
+## V1.2.2 — Dual-terminal integration
 
-- Local development: non-blocking boot animation and separate T2 hardware diagnostics.
-- Proposed two-terminal repository layout, build notes, architecture diagram, module-level wiring schematics and BOM draft.
-- Pending: synchronise local T1/T2 source, complete the electrically compatible LCD interface, confirm BOM prices and add actual photographs.
-- No shared Morse engine or two-way radio link has been released yet.
+- Nine matching application pages across T1 and T2.
+- Shared Morse input, bidirectional translation, message composition and receive inbox.
+- ESP-NOW direct messaging with acknowledgements, retries and offline channel 6.
+- T2 LCD detection, automatic retry and visible backlight on startup.
+- Optional local Wi-Fi credentials and preserved Mac telemetry integration.
+- Firmware integration checked with host tests; physical ESP32 upload and radio/display verification remain necessary.
 
 ## V0.9.0
 

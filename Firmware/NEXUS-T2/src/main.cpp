@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "config.h"
+#include <radio.h>
 #include "drivers/buttons.h"
 #include "drivers/display.h"
 
@@ -22,9 +23,12 @@ void setup() {
     loadSettings();
 
     beginDisplay();
-    setBacklight(getBrightness() > 0);
+    // Always recover a visible backlight on reset.
+    setBrightness(255);
+    setBacklight(true);
 
     startWiFi();
+    if (!NexusRadio::begin()) Serial.println("NEXUS: radio init pending");
 
     if (!beginTelemetry()) {
         Serial.println("NEXUS: Telemetry task failed");
@@ -36,6 +40,7 @@ void setup() {
 void loop() {
 
     updateWiFi();
+    NexusRadio::update();
 
     if (booting) {
 

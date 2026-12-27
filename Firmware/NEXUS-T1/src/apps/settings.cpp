@@ -5,6 +5,7 @@
 #include "ui/menu.h"
 #include "config.h"
 #include <WiFi.h>
+#include <radio.h>
 
 namespace {
 const char* const settingsItems[] = {
@@ -99,7 +100,8 @@ void drawSettings() {
         // Network information
         case 2:
 
-            drawHeader("NETWORK", wifiStatus());
+            snprintf(text,sizeof(text),"%s CH%u",wifiStatus(),unsigned(NexusRadio::channel()));
+            drawHeader("NETWORK", text);
 
             display.setFont(u8g2_font_5x7_tr);
 
@@ -130,7 +132,7 @@ void drawSettings() {
                 display.drawStr(2, 51, text);
 
             } else {
-                drawCentered("Not connected", 35);
+                drawCentered("Direct link available", 35);
             }
 
             drawFooter("SELECT to return");

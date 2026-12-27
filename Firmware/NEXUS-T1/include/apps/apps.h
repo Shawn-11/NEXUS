@@ -2,7 +2,7 @@
 
 #include "drivers/buttons.h"
 
-enum class AppId { Menu = -1, Dashboard, Clock, Stopwatch, Focus, Monitor, Settings };
+enum class AppId { Menu = -1, Dashboard, Clock, Stopwatch, Focus, Monitor, Settings, Receive, Send, MorseTranslator };
 
 void drawDashboard();
 void drawClock();
@@ -24,3 +24,6 @@ bool handleSettings(const InputEvents& input);
 void openSettings();
 bool backSettings();
 unsigned long settingsRefreshInterval();
+
+void openComms(AppId app);
+void appComms(const InputEvents& input);

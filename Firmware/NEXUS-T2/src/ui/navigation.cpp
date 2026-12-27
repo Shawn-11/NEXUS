@@ -36,6 +36,12 @@ static void renderApplication(
             appSettings(input);
             break;
 
+        case Page::RECEIVE:
+            appReceive(input);
+            break;
+        case Page::SEND:
+            appSend(input);
+            break;
         case Page::MORSE_TRANSLATOR:
             appMorse(input);
             break;
@@ -106,6 +112,7 @@ void updateNavigation() {
                 openSettings();
             }
 
+            if (currentPage >= Page::RECEIVE) openComms(static_cast<uint8_t>(currentPage));
             renderApplication(InputEvents{});
 
         } else {

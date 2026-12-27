@@ -143,5 +143,5 @@ InputEvents pollButtons() {
 bool upAutoRepeat() { return !comboLatched && upButton.autoRepeat(); }
 bool downAutoRepeat() { return !comboLatched && downButton.autoRepeat(); }
 bool isSelectHeld() {
-    return selectButton.isPressed();
+    return selectButton.isPressed() || digitalRead(Config::BTN_SELECT) == LOW;
 }

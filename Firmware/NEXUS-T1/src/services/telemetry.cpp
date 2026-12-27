@@ -1,6 +1,6 @@
 #include "services/telemetry.h"
 #include "config.h"
-#include "secrets.h"
+#include "services/local_config.h"
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -16,7 +16,7 @@ void macMonitorTask(void*) {
         MacStats updated;
         bool success = false;
 
-        if (WiFi.status() == WL_CONNECTED) {
+        if (MAC_IP[0] && WiFi.status() == WL_CONNECTED) {
 
             HTTPClient http;
 

@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 #define DEVICE_NAME "NEXUS-T2"
-#define FIRMWARE_VERSION "V1.2.2-dev"
+#define FIRMWARE_VERSION "V1.2.2"
 
 // LCD configuration
 constexpr uint8_t LCD_ADDRESS = 0x27;

@@ -5,6 +5,7 @@
 #include "config.h"
 
 #include <WiFi.h>
+#include <radio.h>
 
 namespace {
 
@@ -151,15 +152,13 @@ void appSettings(const InputEvents& input) {
             }
 
             if (input.up || input.down) {
-                infoPage = (infoPage + 1) % 3;
+                infoPage = (infoPage + 1) % 4;
             }
 
             if (WiFi.status() != WL_CONNECTED) {
 
-                displayScreen(
-                    "NETWORK INFO",
-                    "Not connected"
-                );
+                snprintf(bottom,sizeof(bottom),"Radio CH %u",unsigned(NexusRadio::channel()));
+                displayScreen("WI-FI OFFLINE",bottom);
 
                 break;
             }
@@ -192,12 +191,11 @@ void appSettings(const InputEvents& input) {
                     break;
 
                 case 2:
-
-                    displayScreen(
-                        "COMPANION HOST",
-                        companionHost()
-                    );
-
+                    displayScreen("COMPANION HOST", companionHost());
+                    break;
+                case 3:
+                    snprintf(bottom,sizeof(bottom),"Channel %u",unsigned(NexusRadio::channel()));
+                    displayScreen("ESP-NOW",bottom);
                     break;
             }
 

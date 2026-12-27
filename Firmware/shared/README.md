@@ -1,11 +1,13 @@
 # Shared firmware
 
-Reserved for code reused by T1 and T2.
+NexusComms • Morse encoder and decoder, single-key timing, text input, message composer, inbox, packet protocol and ESP-NOW delivery acknowledgements.
 
-Planned modules:
-- Morse character table, encoder and decoder
-- Single-key timing and symbol parsing
-- Shared message and packet definitions
-- Delivery acknowledgements and link diagnostics
+Both PlatformIO projects use the same library through a relative symlink dependency. Display and GPIO drivers remain terminal-specific.
 
-No shared transport or codec is implemented here yet. Keep display drivers and physical GPIO assignments in each terminal's own project.
+The protocol broadcasts short, unencrypted messages of up to 128 supported text characters on the current ESP32 radio channel. Receivers keep the latest eight messages in RAM and acknowledge valid packets. Retransmissions retain their message identifier to suppress duplicate entries while they remain in the inbox.
+
+Host protocol test (optional):
+```sh
+c++ -std=c++11 Firmware/shared/tests/protocol_test.cpp -o /tmp/nexus-protocol
+/tmp/nexus-protocol
+```

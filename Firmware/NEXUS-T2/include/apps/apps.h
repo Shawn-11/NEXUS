@@ -20,3 +20,4 @@ void appMorse(const InputEvents& input);
 
 void openSettings();
 bool backSettings();
+void openComms(uint8_t page);

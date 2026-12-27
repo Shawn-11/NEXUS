@@ -10,9 +10,9 @@ U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display(
     U8G2_R0,
     Config::OLED_CLK,
     Config::OLED_DATA,
-    Config::OLED_CS,
+    Config::OLED_RES,
     Config::OLED_DC,
-    Config::OLED_RES
+    Config::OLED_CS
 );
 
 void setup() {

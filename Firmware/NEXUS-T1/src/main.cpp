@@ -1,5 +1,6 @@
 
 #include "config.h"
+#include <radio.h>
 #include "drivers/buttons.h"
 #include "drivers/display.h"
 #include "services/network.h"
@@ -17,6 +18,7 @@ void setup() {
     beginDisplay(getBrightness());
 
     startWiFi();
+    if (!NexusRadio::begin()) Serial.println("NEXUS: radio init pending");
 
     if (!beginTelemetry())
         Serial.println("NEXUS: Telemetry task failed");
@@ -26,6 +28,7 @@ void setup() {
 
 void loop() {
     updateWiFi();
+    NexusRadio::update();
 
     if (!bootComplete) {
         bootComplete = updateBootAnimation();

@@ -14,9 +14,15 @@ private:
 
     unsigned long lastChange = 0;
     unsigned long pressedAt = 0;
+    unsigned long releaseDuration = 0;
     unsigned long lastRepeat = 0;
 
 public:
+
+    unsigned long getDuration() const {
+        return releaseDuration;
+    }
+
     Button(uint8_t gpio) : pin(gpio) {}
 
     void begin() {
@@ -45,6 +51,7 @@ public:
                 repeated = false;
             } else {
                 releasedEvent = !repeated;
+                releaseDuration = now - pressedAt;
             }
         }
     }
@@ -124,8 +131,17 @@ InputEvents pollButtons() {
     event.up = upButton.wasReleased();
     event.select = selectButton.wasReleased();
     event.down = downButton.wasReleased();
+    if (event.up)
+        event.upDuration = upButton.getDuration();
+    if (event.select)
+        event.selectDuration = selectButton.getDuration();
+    if (event.down)
+        event.downDuration = downButton.getDuration();
     return event;
 }
 
 bool upAutoRepeat() { return !comboLatched && upButton.autoRepeat(); }
 bool downAutoRepeat() { return !comboLatched && downButton.autoRepeat(); }
+bool isSelectHeld() {
+    return selectButton.isPressed() || digitalRead(Config::BTN_SELECT) == LOW;
+}

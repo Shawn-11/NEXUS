@@ -62,6 +62,7 @@ void MorseInput::insertSpace() {
     }
 
     pendingSpace = false;
+    lastInput = millis();
 }
 
 void MorseInput::backspace() {
