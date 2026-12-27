@@ -1,13 +1,21 @@
 {
-    "folders": [
-        {
-            "name": "NEXUS-T1",
-            "path": "Firmware/NEXUS-T1"
-        },
-        {
-            "name": "NEXUS-T2",
-            "path": "Firmware/NEXUS-T2"
-        }
+   "folders": [
+    {
+        "name": "NEXUS-T1",
+        "path": "Firmware/NEXUS-T1"
+    },
+    {
+        "name": "NEXUS-T2",
+        "path": "Firmware/NEXUS-T2"
+    },
+    {
+        "name": "Companion",
+        "path": "Firmware/companion"
+    },
+    {
+        "name": "Shared Libraries",
+        "path": "Firmware/shared"
+    }
     ],
     "settings": {}
 }

@@ -1,0 +1,7 @@
+{
+    "name": "NexusComms",
+    "version": "1.2.0",
+    "description": "Shared communication library for NEXUS terminals",
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}
