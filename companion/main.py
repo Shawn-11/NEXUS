@@ -56,7 +56,7 @@ if __name__ == "__main__":
     ip = get_local_ip()
 
     print("=" * 45)
-    print("NEXUS MAC COMPANION V0.8.0")
+    print("NEXUS MAC COMPANION V0.9.0")
     print("=" * 45)
     print(f"Mac IP: {ip}")
     print(f"Port: {PORT}")

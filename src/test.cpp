@@ -2,33 +2,25 @@
 #include <U8g2lib.h>
 #include <SPI.h>
 
-// OLED pin assignments
-#define OLED_CLK 18
-#define OLED_DATA 23
-#define OLED_RES 16
-#define OLED_DC 17
-#define OLED_CS 21
+#include "config.h"
 
-// Button pin assignments
-#define BTN_UP 27
-#define BTN_SELECT 26
-#define BTN_DOWN 25
+// Use the same GPIO mapping as the production firmware.
 
 U8G2_SSD1306_128X64_NONAME_F_4W_SW_SPI display(
     U8G2_R0,
-    OLED_CLK,
-    OLED_DATA,
-    OLED_CS,
-    OLED_DC,
-    OLED_RES
+    Config::OLED_CLK,
+    Config::OLED_DATA,
+    Config::OLED_CS,
+    Config::OLED_DC,
+    Config::OLED_RES
 );
 
 void setup() {
-    Serial.begin(115200);
+    Serial.begin(Config::SERIAL_BAUD);
 
-    pinMode(BTN_UP, INPUT_PULLUP);
-    pinMode(BTN_SELECT, INPUT_PULLUP);
-    pinMode(BTN_DOWN, INPUT_PULLUP);
+    pinMode(Config::BTN_UP, INPUT_PULLUP);
+    pinMode(Config::BTN_SELECT, INPUT_PULLUP);
+    pinMode(Config::BTN_DOWN, INPUT_PULLUP);
 
     display.begin();
 
@@ -36,9 +28,9 @@ void setup() {
 }
 
 void loop() {
-    bool up = digitalRead(BTN_UP) == LOW;
-    bool select = digitalRead(BTN_SELECT) == LOW;
-    bool down = digitalRead(BTN_DOWN) == LOW;
+    bool up = digitalRead(Config::BTN_UP) == LOW;
+    bool select = digitalRead(Config::BTN_SELECT) == LOW;
+    bool down = digitalRead(Config::BTN_DOWN) == LOW;
 
     display.clearBuffer();
 
