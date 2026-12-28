@@ -77,6 +77,10 @@ NEXUS was developed to explore the integration of embedded hardware and software
 
 The project demonstrates modular firmware development, wireless communication, hardware abstraction, Morse code processing and real-time computer telemetry across two different hardware platforms.
 
+## Use of ChatGPT
+
+The original firmware code I worked on was written in large chunks, mainly in `main.cpp`. ChatGPT was used to help reorganise the code into individual files and folders, separating the apps, drivers, services and UI to make the project easier to maintain and expand. It also assisted with later firmware integration and debugging.
+
 ## Author
 
 Shawn
