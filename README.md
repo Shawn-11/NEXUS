@@ -8,6 +8,8 @@ For WiFi connection and IP address to Mac are stored in a secrets.h file which I
 I have currently only programmed the live monitor for Mac.
 
 
+![NEXUS-T1 and NEXUS-T2](Docs/NEXUS-Overview.webp)
+
 ## Terminals
 
 NEXUS-T1 • ESP32 NodeMCU-32S with SSD1306 OLED Display  
