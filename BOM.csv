@@ -1,10 +1,12 @@
-Item,Qty,Unit cost (MYR),Description,Purchase link,Status
-ESP32 NodeMCU-32S,1,TBD,T1 microcontroller,TBD,In use
-ESP32S development board (XXSR69 marking),1,TBD,T2 microcontroller,TBD,In use
-SSD1306 SPI OLED 128x64,1,TBD,T1 display,TBD,In use
-LCD1602 I2C module,1,TBD,T2 display with backpack,TBD,Prototype tested; safe interface pending
-Tactile pushbutton,6,TBD,Three controls per terminal,TBD,In use
-Breadboard,TBD,TBD,Prototyping and connections,TBD,Actual quantity to confirm
-Jumper wires,TBD,TBD,Signal and ground connections,TBD,Actual quantity to confirm
-USB cable,2,TBD,Programming and USB power; quantity to confirm,TBD,Quantity to confirm
-Bidirectional 3.3V-5V I2C level shifter,1,TBD,Required for intended T2 LCD interface,TBD,Not yet installed
+Item,Qty,Unit cost (MYR),Subtotal,Description,Purchase link
+ESP32 NodeMCU-32S,1,27.80,27.8,T1 microcontroller,https://shopee.com.my/product/89524452/8804473980?gads_t_sig=gqRjZGVrxHCFomtpsTE0MjUxOnRzc19zZGtfa2V5omt20QACpGFsZ2_SAAAAZKNkZWvAomN0xEAAAAAM31JqtUoXAQ6t661YDwbEuEXxXXs0wOWI8zgVC6SnOgWZ6_nwozyqAcOpVBQS7VhSs0jUQRTWFahOt3GxqmNpcGhlcnRleHTEbgAAAAyaPhfCqNl42C_xxDbragK6hZnM5pia4OHEEHkjmsJ41Gu5WfWHqWLaGFcN342EhT7p2ZbhoV5d_3NxJkp6kIIE0bJgnEJqm6Flw3rwhvVVFlgRgQmuzizE4qIFd9x-G5ZJgUH-65FFKXBQ&gad_source=1&gad_campaignid=23994121891&gbraid=0AAAAADPpYTJ_ZA5YKTiorMVmVBxORroMO&gclid=Cj0KCQiAi8PZBhDKARIsAMAwa620cVOPX3-qPyQTuodqt7ZZXzqHPDMUaLRcJqQkMvAjVeOLRPEyMn0aAkfOEALw_wcB
+ESP32S (15 pins),1,28.90,28.9,T2 microcontroller,"https://shopee.com.my/ESP32-WIFI-Bluetooth-Module-IOT-NODE-MCU32-ESP32S-Node-MCU-(READY-STOCK)-Node-MCU32S-i.187266709.5372382567?extraParams={""display_model_id"":101211957115,""model_selection_logic"":3}&image_ids=8aa64c98737b31dd0d478111ec6dad05"
+SSD1306 SPI OLED 128x64,1,12.33,12.33,T1 display,"https://shopee.com.my/0.96-inch-IIC-SPI-Serial-7-4Pin-White-Blue-Yellow-Blue-OLED-Display-Module-SSD1306-12864-LCD-Screen-Board-for-Arduino-i.110910897.17049283569?extraParams={""display_model_id"":116250453469,""model_selection_logic"":3}&image_ids=c30e45a9c90222cb54793a4678748f76"
+LCD1602 I2C module,1,15.95,15.95,T2 display (with backpack),https://shopee.com.my/product/1419062020/28569788277?gads_t_sig=gqRjZGVrxHCFomtpsTE0MjUxOnRzc19zZGtfa2V5omt20QACpGFsZ2_SAAAAZKNkZWvAomN0xEAAAAAM31JqtUoXAQ6t661YDwbEuEXxXXs0wOWI8zgVC6SnOgWZ6_nwozyqAcOpVBQS7VhSs0jUQRTWFahOt3GxqmNpcGhlcnRleHTEdAAAAAy4d6qfQ_pwRgspb74qb8-QWIMc3oQqpcM4n9GHAtGdxHINm6FJ1C9E5a3yU6ELcg1rpHhIuRUUx-djRhctMwM4Xgznbuk7Lph3-nQjMoZQrAKmkVNzioLvbeNTmm9JsK08jWTsKoRTsBd4WPMzfFGZ&gad_source=1&gad_campaignid=24641869099&gbraid=0AAAAADPpYTLqzFuuql0twgi1MaDCNmyHi&gclid=Cj0KCQiAi8PZBhDKARIsAMAwa61tc2u8xiVB2XYM3njln1tDFMXvxwlh-TE6LOALZQr1ixhjV-B3lvQaAtNBEALw_wcB
+Tactile pushbutton,6,1.25,7.5,Three controls per module,"https://shopee.com.my/Push-Button-with-Cap-Tactile-Switch-with-Round-Hat-12mm-x-12mm-x-7.3mm-i.1165814930.24026387490?extraParams={""display_model_id"":240707243131,""model_selection_logic"":3}&image_ids=sg-11134201-7rd6x-luhylwditnd448"
+Breadboard,2,14.19,28.38,Connection Base,"https://shopee.com.my/Electronic-circuit-test-BOARD-BOARD-TEST-GL-NO.12-breadboard-pcb-board-i.601776645.51606058839?extraParams={""display_model_id"":287403304781,""model_selection_logic"":3}&image_ids=38da644fb76bbf0a084ab17dd8ca4e48"
+Solid Core Wires,1 metre,-,preowned,Connection on breadboard,-
+Jumper Wires,7,-,preowned,Longer connections on breadboard,-
+USB cable,2,-,preowned,Programming and USB power,-
+,,,,,
+,,,Total: 120.86,,

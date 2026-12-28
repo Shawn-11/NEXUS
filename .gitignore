@@ -13,3 +13,7 @@ __pycache__/
 
 # Environment files
 .env.*
+
+# Large demo videos
+Docs/NEXUS-T1 Demo.MOV
+Docs/NEXUS-T2 Demo.MOV
