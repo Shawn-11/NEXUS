@@ -4,13 +4,13 @@ NEXUS is an ESP32-powered desktop companion featuring two models, the NEXUS-T1 a
 
 Both devices are made on BreadBoards with simple wiring which you can find in the schematics in the 'PCB & Schematics' section of this repository. The wires are connected via single-core solid wires for easy wiring throughout the entire breadboard. However, longer connections can be connected via male-to-male jumper wires for easy connections.
 
-For wifi connection and IP address to Mac are stored in a secrets.h file which I have hidden.
+For WiFi connection and IP address to Mac are stored in a secrets.h file which I have hidden.
 I have currently only programmed the live monitor for Mac.
 
 
 ## Terminals
 
-NEXUS-T1 • ESP32 NodeMCU-32S with SSD1306 OLED Display
+NEXUS-T1 • ESP32 NodeMCU-32S with SSD1306 OLED Display  
 NEXUS-T2 • ESP32S with LCD1602 display
 
 Both terminals provide the same functionalities while featuring interfaces adapted to their respective display technologies.
@@ -20,14 +20,14 @@ Each terminal operates independently and communicates directly with the other th
 
 ## Features (same on both) 
 
-Dashboard • Centralised system overview
-Monitor • Real-time Mac CPU, memory and storage telemetry
-Clock • Time and date display
-Stopwatch • Time Measurement
-Focus • Productivity and focus timer
-Settings • Device configuration and preferences
-Receive • Wireless message reception (morse code)
-Send • Wireless message composition and transmission (morse code)
+Dashboard • Centralised system overview  
+Monitor • Real-time Mac CPU, memory and storage telemetry  
+Clock • Time and date display  
+Stopwatch • Time Measurement  
+Focus • Productivity and focus timer  
+Settings • Device configuration and preferences  
+Receive • Wireless message reception (morse code)  
+Send • Wireless message composition and transmission (morse code)  
 Morse Translator • Bidirectional text and Morse code conversion
 
 
@@ -38,33 +38,33 @@ NEXUS utilises ESP-NOW to establish a communication between both devices without
 
 ## System Architecture
 
-NEXUS-T1 • Independent OLED-based terminal
-NEXUS-T2 • Independent LCD-based terminal
-ESP-Now • Direct wireless communication between devices
-Shared Firmware • Common communication logic and Morse codec
+NEXUS-T1 • Independent OLED-based terminal  
+NEXUS-T2 • Independent LCD-based terminal  
+ESP-Now • Direct wireless communication between devices  
+Shared Firmware • Common communication logic and Morse codec  
 Python Companion • Mac system telemetry
 
 
 ## Technologies
 
-Microcontrollers • NodeMCU-ESP32S & ESP32S
-Firmware • C++ and Arduino
-Companion Software • Python
-Wireless Comms • ESP-NOW and WiFi
-Displays • SSD1306 OLED and LCD1602
-Development Environment • Visual Studio Code & Platform IO
+Microcontrollers • NodeMCU-ESP32S & ESP32S  
+Firmware • C++ and Arduino  
+Companion Software • Python  
+Wireless Comms • ESP-NOW and WiFi  
+Displays • SSD1306 OLED and LCD1602  
+Development Environment • Visual Studio Code & Platform IO  
 Repository • Git & GitHub
 
 
 ## Repo Structure
 
-Firmware/ • Terminal firmware, shared libraries and companion software (all the code)
-PCB & Schematics/ • Electronic schematics (PCB N/A)
-CAD/ • Design Documents (N/A)
-Docs/ • Project photographs, videos and flowchart
-BOM.csv • Bill of Materials
-CHANGELOG.md • Project version history
-LICENSE • Open-source license
+Firmware/ • Terminal firmware, shared libraries and companion software (all the code)  
+PCB & Schematics/ • Electronic schematics (PCB N/A)  
+CAD/ • Design Documents (N/A)  
+Docs/ • Project photographs, videos and flowchart  
+BOM.csv • Bill of Materials  
+CHANGELOG.md • Project version history  
+LICENSE • Open-source license  
 NEXUS.code-workspace • VSC Development workspace
 
 
@@ -93,9 +93,9 @@ Do not commit `secrets.h` or share your Wi-Fi password. Use a trusted local netw
 
 ## Basic Controls
 
-Left Button: UP
-Centre Button: SELECT
-Right Button: DOWN
+Left Button: UP  
+Centre Button: SELECT  
+Right Button: DOWN  
 Any two Buttons: BACK/EXIT
 
 
